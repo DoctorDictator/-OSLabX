@@ -8,9 +8,12 @@ import { Select } from '../../components/common/Select'
 import { SimulationActions } from '../../components/common/SimulationActions'
 import { Table, type TableColumn } from '../../components/common/Table'
 import { StepControls } from '../../components/visualizers/StepControls'
+import { useTutorial } from '../../core/hooks/useTutorial'
+import { TutorialOverlay } from '../../components/common/TutorialOverlay'
 import type { SavedScenario } from '../../core/storage/scenarioStorage'
 import { classNames } from '../../core/utils/classNames'
 import { diskSchedulingSamples } from '../../data/examples/diskExamples'
+import { diskTutorial } from '../../data/tutorials/diskTutorial'
 import {
   runClookDiskScheduling,
   runCscanDiskScheduling,
@@ -120,6 +123,9 @@ export function DiskSchedulingPage({
 
     return validateDiskSchedulingInput(input)
   }, [input, parsedRequests.errors])
+
+  const tutorial = useTutorial(diskTutorial)
+
   const currentStep = result?.steps[currentStepIndex] ?? null
   const servicedRequests = result
     ? result.steps
@@ -220,9 +226,10 @@ export function DiskSchedulingPage({
               value: option.id,
             }))}
             value={selectedAlgorithmId}
+            data-tutorial="algorithm-select"
           />
 
-          <label className="block">
+          <label className="block" data-tutorial="request-queue">
             <span className="mb-2 block text-sm font-medium text-zinc-200">
               Request queue
             </span>
@@ -236,7 +243,7 @@ export function DiskSchedulingPage({
             />
           </label>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2" data-tutorial="disk-params">
             <Input
               label="Initial head"
               min={0}
@@ -283,7 +290,7 @@ export function DiskSchedulingPage({
             ) : null}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1">
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1" data-tutorial="sample-scenarios">
             <Select
               label="Sample"
               onChange={(event) => setSelectedSampleId(event.target.value)}
@@ -303,7 +310,7 @@ export function DiskSchedulingPage({
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-            <Button disabled={!validation.valid} onClick={runSimulation}>
+            <Button disabled={!validation.valid} onClick={runSimulation} data-tutorial="run-simulation">
               Run simulation
             </Button>
             <Button onClick={clearResult} variant="ghost">
@@ -332,6 +339,7 @@ export function DiskSchedulingPage({
             initialHead={initialHead}
             requests={parsedRequests.values}
             servicedRequests={servicedRequests}
+            data-tutorial="disk-line"
           />
           <div className="grid gap-4 md:grid-cols-2">
             <RuntimeCard
@@ -343,7 +351,7 @@ export function DiskSchedulingPage({
               value={String(currentStep?.movement ?? 0)}
             />
           </div>
-          <Card>
+          <Card data-tutorial="service-order">
             <h2 className="text-lg font-semibold text-zinc-50">
               Service order
             </h2>
@@ -394,6 +402,7 @@ export function DiskSchedulingPage({
                 : 'idle'
             }
             totalSteps={result?.steps.length ?? 0}
+            data-tutorial="step-through"
           />
           <DiskStepPanel step={currentStep} />
         </div>
@@ -458,6 +467,16 @@ export function DiskSchedulingPage({
           title="Disk scheduling scenario"
         />
       </section>
+      <TutorialOverlay
+        step={tutorial.currentStep}
+        currentStepIndex={tutorial.currentStepIndex}
+        totalSteps={tutorial.totalSteps}
+        onNext={tutorial.nextStep}
+        onPrevious={tutorial.previousStep}
+        onSkip={tutorial.skipTutorial}
+        onClose={tutorial.skipTutorial}
+        canGoPrevious={tutorial.currentStepIndex > 0}
+      />
     </div>
   )
 }

@@ -8,6 +8,8 @@ import { SectionHeader } from '../../components/common/SectionHeader'
 import { Select } from '../../components/common/Select'
 import { SimulationActions } from '../../components/common/SimulationActions'
 import { StepControls } from '../../components/visualizers/StepControls'
+import { useTutorial } from '../../core/hooks/useTutorial'
+import { TutorialOverlay } from '../../components/common/TutorialOverlay'
 import type { SavedScenario } from '../../core/storage/scenarioStorage'
 import { classNames } from '../../core/utils/classNames'
 import {
@@ -16,6 +18,7 @@ import {
   safeBankerExample,
   unsafeBankerExample,
 } from '../../data/examples/bankerExamples'
+import { bankersTutorial } from '../../data/tutorials/bankersTutorial'
 import {
   runResourceRequestAlgorithm,
   runSafetyAlgorithm,
@@ -74,6 +77,9 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
     useState<ResourceRequestResult | null>(null)
 
   const validation = useMemo(() => validateBankerInput(input), [input])
+
+  const tutorial = useTutorial(bankersTutorial)
+
   const currentStep = result?.steps[currentStepIndex] ?? null
   const processCount = input.processIds.length
   const resourceCount = input.resourceIds.length
@@ -160,7 +166,7 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2" data-tutorial="system-size">
             <Input
               label="Processes"
               min={1}
@@ -204,6 +210,7 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
                 ),
               })
             }
+            data-tutorial="process-resource-ids"
           />
 
           <EditableIdList
@@ -217,6 +224,7 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
                 ),
               })
             }
+            data-tutorial="process-resource-ids"
           />
 
           <MatrixInput
@@ -235,6 +243,7 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
             }
             rowLabels={input.processIds}
             title="Allocation"
+            data-tutorial="allocation-matrix"
           />
 
           <MatrixInput
@@ -253,6 +262,7 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
             }
             rowLabels={input.processIds}
             title="Maximum"
+            data-tutorial="maximum-matrix"
           />
 
           <VectorInput
@@ -265,9 +275,10 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
             }
             resourceIds={input.resourceIds}
             values={input.available}
+            data-tutorial="available-vector"
           />
 
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1">
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1" data-tutorial="sample-scenarios">
             <Select
               label="Sample"
               onChange={(event) => setSelectedSampleId(event.target.value)}
@@ -287,7 +298,7 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button disabled={!validation.valid} onClick={runSafetyCheck}>
+            <Button disabled={!validation.valid} onClick={runSafetyCheck} data-tutorial="run-safety">
               Run safety check
             </Button>
             <Button onClick={resetResults} variant="ghost">
@@ -300,7 +311,7 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
           />
           <ErrorMessage>{runError}</ErrorMessage>
 
-          <details className="rounded-[24px] border border-white/10 bg-[#101210] p-4">
+          <details className="rounded-[24px] border border-white/10 bg-[#101210] p-4" data-tutorial="request-check">
             <summary className="cursor-pointer text-sm font-semibold text-[#f6f7ee]">
               Resource request check
             </summary>
@@ -406,6 +417,7 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
                 : 'idle'
             }
             totalSteps={result?.steps.length ?? 0}
+            data-tutorial="step-through"
           />
           <BankerStepPanel step={currentStep} />
           <Card className="space-y-3">
@@ -437,6 +449,16 @@ export function BankersPage({ loadedScenario }: BankersPageProps) {
         }
         stepExplanations={result?.steps.map((step) => step.explanation) ?? []}
         title="Banker scenario"
+      />
+      <TutorialOverlay
+        step={tutorial.currentStep}
+        currentStepIndex={tutorial.currentStepIndex}
+        totalSteps={tutorial.totalSteps}
+        onNext={tutorial.nextStep}
+        onPrevious={tutorial.previousStep}
+        onSkip={tutorial.skipTutorial}
+        onClose={tutorial.skipTutorial}
+        canGoPrevious={tutorial.currentStepIndex > 0}
       />
     </div>
   )

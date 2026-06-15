@@ -8,9 +8,12 @@ import { Select } from '../../components/common/Select'
 import { SimulationActions } from '../../components/common/SimulationActions'
 import { Table, type TableColumn } from '../../components/common/Table'
 import { StepControls } from '../../components/visualizers/StepControls'
+import { useTutorial } from '../../core/hooks/useTutorial'
+import { TutorialOverlay } from '../../components/common/TutorialOverlay'
 import type { SavedScenario } from '../../core/storage/scenarioStorage'
 import { classNames } from '../../core/utils/classNames'
 import { memoryAllocationSamples } from '../../data/examples/memoryExamples'
+import { memoryTutorial } from '../../data/tutorials/memoryTutorial'
 import {
   runBestFitAllocation,
   runFirstFitAllocation,
@@ -88,6 +91,9 @@ export function MemoryAllocationPage({
     () => validateMemoryAllocationInput(input),
     [input],
   )
+
+  const tutorial = useTutorial(memoryTutorial)
+
   const currentStep = result?.steps[currentStepIndex] ?? null
   const visibleBlocks =
     currentStep?.blocksAfter ?? result?.finalBlocks ?? input.existingBlocks
@@ -187,6 +193,7 @@ export function MemoryAllocationPage({
               value: option.id,
             }))}
             value={selectedAlgorithmId}
+            data-tutorial="algorithm-select"
           />
 
           <Input
@@ -200,6 +207,7 @@ export function MemoryAllocationPage({
             }
             type="number"
             value={input.memorySize}
+            data-tutorial="memory-size"
           />
 
           <BlockEditor
@@ -235,6 +243,7 @@ export function MemoryAllocationPage({
                 ),
               })
             }
+            data-tutorial="block-editor"
           />
 
           <RequestEditor
@@ -268,9 +277,10 @@ export function MemoryAllocationPage({
               })
             }
             requests={input.processRequests}
+            data-tutorial="request-editor"
           />
 
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1">
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1" data-tutorial="sample-scenarios">
             <Select
               label="Sample"
               onChange={(event) => setSelectedSampleId(event.target.value)}
@@ -290,7 +300,7 @@ export function MemoryAllocationPage({
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-            <Button disabled={!validation.valid} onClick={runSimulation}>
+            <Button disabled={!validation.valid} onClick={runSimulation} data-tutorial="run-simulation">
               Run simulation
             </Button>
             <Button onClick={clearResult} variant="ghost">
@@ -302,6 +312,7 @@ export function MemoryAllocationPage({
             fullWidth
             onClick={runComparison}
             variant="secondary"
+            data-tutorial="compare-algorithms"
           >
             Run comparison
           </Button>
@@ -316,6 +327,7 @@ export function MemoryAllocationPage({
             blocks={visibleBlocks}
             highlightedProcessId={currentStep?.processId ?? null}
             memorySize={input.memorySize}
+            data-tutorial="memory-visualization"
           />
           <div className="grid gap-4 md:grid-cols-3">
             <RuntimeCard
@@ -357,6 +369,7 @@ export function MemoryAllocationPage({
                 : 'idle'
             }
             totalSteps={result?.steps.length ?? 0}
+            data-tutorial="step-through"
           />
           <MemoryStepPanel step={currentStep} />
         </div>
@@ -437,6 +450,16 @@ export function MemoryAllocationPage({
           title="Memory allocation scenario"
         />
       </section>
+      <TutorialOverlay
+        step={tutorial.currentStep}
+        currentStepIndex={tutorial.currentStepIndex}
+        totalSteps={tutorial.totalSteps}
+        onNext={tutorial.nextStep}
+        onPrevious={tutorial.previousStep}
+        onSkip={tutorial.skipTutorial}
+        onClose={tutorial.skipTutorial}
+        canGoPrevious={tutorial.currentStepIndex > 0}
+      />
     </div>
   )
 }

@@ -10,9 +10,12 @@ import { SimulationActions } from '../../components/common/SimulationActions'
 import { Table } from '../../components/common/Table'
 import type { TableColumn } from '../../components/common/Table'
 import { StepControls } from '../../components/visualizers/StepControls'
+import { useTutorial } from '../../core/hooks/useTutorial'
+import { TutorialOverlay } from '../../components/common/TutorialOverlay'
 import type { SavedScenario } from '../../core/storage/scenarioStorage'
 import { classNames } from '../../core/utils/classNames'
 import { pageReplacementSamples } from '../../data/examples/pageReplacementExamples'
+import { pagingTutorial } from '../../data/tutorials/pagingTutorial'
 import {
   runFifoPageReplacement,
   runLruPageReplacement,
@@ -104,6 +107,9 @@ export function PageReplacementPage({
       frameCount,
     })
   }, [frameCount, parsedReferenceString])
+
+  const tutorial = useTutorial(pagingTutorial)
+
   const currentStep = result?.steps[currentStepIndex] ?? null
 
   const clearResult = (): void => {
@@ -205,9 +211,10 @@ export function PageReplacementPage({
               value: option.id,
             }))}
             value={selectedAlgorithmId}
+            data-tutorial="algorithm-select"
           />
 
-          <label className="block">
+          <label className="block" data-tutorial="reference-string">
             <span className="mb-2 block text-sm font-medium text-zinc-200">
               Reference string
             </span>
@@ -231,9 +238,10 @@ export function PageReplacementPage({
             }}
             type="number"
             value={frameCount}
+            data-tutorial="frame-count"
           />
 
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1">
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1" data-tutorial="sample-scenarios">
             <Select
               label="Sample"
               onChange={(event) => setSelectedSampleId(event.target.value)}
@@ -253,7 +261,7 @@ export function PageReplacementPage({
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-            <Button disabled={!validation.valid} onClick={runSimulation}>
+            <Button disabled={!validation.valid} onClick={runSimulation} data-tutorial="run-simulation">
               Run simulation
             </Button>
             <Button onClick={clearResult} variant="ghost">
@@ -265,6 +273,7 @@ export function PageReplacementPage({
             fullWidth
             onClick={runComparison}
             variant="secondary"
+            data-tutorial="compare-algorithms"
           >
             Run comparison
           </Button>
@@ -301,7 +310,7 @@ export function PageReplacementPage({
               </Badge>
             </div>
 
-            <FrameVisualization frameCount={frameCount} step={currentStep} />
+            <FrameVisualization frameCount={frameCount} step={currentStep} data-tutorial="frame-visualization" />
           </Card>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -323,15 +332,16 @@ export function PageReplacementPage({
             />
           </div>
 
-          <Card>
-            <h2 className="text-lg font-semibold text-zinc-50">
-              Reference timeline
-            </h2>
-            <ReferenceTimeline
-              currentStepIndex={result ? currentStepIndex : -1}
-              references={parsedReferenceString.values}
-            />
-          </Card>
+           <Card>
+             <h2 className="text-lg font-semibold text-zinc-50">
+               Reference timeline
+             </h2>
+             <ReferenceTimeline
+               currentStepIndex={result ? currentStepIndex : -1}
+               references={parsedReferenceString.values}
+               data-tutorial="reference-timeline"
+             />
+           </Card>
         </div>
 
         <div className="space-y-4">
@@ -358,6 +368,7 @@ export function PageReplacementPage({
                 : 'idle'
             }
             totalSteps={result?.steps.length ?? 0}
+            data-tutorial="step-through"
           />
           <PageStepPanel step={currentStep} />
         </div>
@@ -411,6 +422,16 @@ export function PageReplacementPage({
           title="Page replacement scenario"
         />
       </section>
+      <TutorialOverlay
+        step={tutorial.currentStep}
+        currentStepIndex={tutorial.currentStepIndex}
+        totalSteps={tutorial.totalSteps}
+        onNext={tutorial.nextStep}
+        onPrevious={tutorial.previousStep}
+        onSkip={tutorial.skipTutorial}
+        onClose={tutorial.skipTutorial}
+        canGoPrevious={tutorial.currentStepIndex > 0}
+      />
     </div>
   )
 }

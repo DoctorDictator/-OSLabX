@@ -370,9 +370,9 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
               label="Current time"
               value={currentStep ? formatNumber(currentStep.currentTime) : '0'}
             />
-            <RuntimeCard
-              label="Running process"
-              value={getRunningProcessLabel(currentStep?.runningProcess)}
+            <CpuCore
+              runningProcess={currentStep?.runningProcess ?? null}
+              currentTime={currentStep?.currentTime ?? 0}
             />
             <RuntimeCard
               label="Completed"
@@ -614,10 +614,11 @@ function GanttChart({ blocks }: { blocks: readonly ScheduleBlock[] }) {
         {blocks.map((block, index) => (
           <div
             className={classNames(
-              'relative mr-2 flex h-24 flex-col justify-between rounded-[22px] px-4 py-3 last:mr-0',
+              'group relative mr-2 flex h-24 flex-col justify-between rounded-[22px] px-4 py-3 last:mr-0 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:z-10',
               block.processId === IDLE_PROCESS_ID
-                ? 'bg-white/10 text-[#d8dccf]'
+                ? 'bg-white/[0.06] text-[#858a7d] border border-dashed border-white/10'
                 : getProcessBlockClass(block.processId),
+              index === blocks.length - 1 && 'animate-fade-in',
             )}
             key={`${block.processId}-${block.startTime}-${index}`}
             style={{ width: `${Math.max(block.duration * 72, 88)}px` }}
@@ -637,6 +638,13 @@ function GanttChart({ blocks }: { blocks: readonly ScheduleBlock[] }) {
                 {formatNumber(block.endTime)}
               </div>
             ) : null}
+
+            <div className="absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-[16px] border border-white/10 bg-[#050605] px-3 py-2 text-xs text-[#f6f7ee] opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 pointer-events-none">
+              <div className="font-semibold">{block.processId === IDLE_PROCESS_ID ? 'Idle' : block.processId}</div>
+              <div className="text-[#858a7d] mt-0.5">Start: {formatNumber(block.startTime)}</div>
+              <div className="text-[#858a7d]">End: {formatNumber(block.endTime)}</div>
+              <div className="text-[#858a7d]">Duration: {formatNumber(block.duration)} units</div>
+            </div>
           </div>
         ))}
       </div>
@@ -645,20 +653,83 @@ function GanttChart({ blocks }: { blocks: readonly ScheduleBlock[] }) {
   )
 }
 
+function CpuCore({
+  runningProcess,
+  currentTime,
+}: {
+  runningProcess: string | null
+  currentTime: number
+}) {
+  const isRunning = runningProcess !== null && runningProcess !== undefined
+
+  return (
+    <Card className="p-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#858a7d]">
+        CPU Core
+      </p>
+      <div className="mt-2 flex items-center gap-3">
+        <div
+          className={classNames(
+            'flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300',
+            isRunning
+              ? 'border-[#dfff5f] bg-[#dfff5f]/15'
+              : 'border-white/10 bg-white/[0.07]',
+          )}
+        >
+          <svg
+            className={classNames(
+              'h-6 w-6 transition-colors duration-300',
+              isRunning ? 'text-[#dfff5f]' : 'text-[#858a7d]',
+            )}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 01-3-3m3 3a3 3 0 100 6h13.5a3 3 0 100-6m-16.5-3a3 3 0 013-3h13.5a3 3 0 013 3m-19.5 0a4.5 4.5 0 01.9-2.613L7.5 8.25a6 6 0 00-2.25 2.25" />
+          </svg>
+        </div>
+        <div className="min-w-0">
+          <p className="text-lg font-semibold text-[#f6f7ee] truncate">
+            {isRunning ? runningProcess : 'Idle'}
+          </p>
+          <p className="text-xs text-[#858a7d]">
+            {isRunning ? `Running @ t=${formatNumber(currentTime)}` : 'No process'}
+          </p>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 function Queue({ processIds }: { processIds: readonly string[] }) {
   if (processIds.length === 0) {
-    return <p className="mt-3 text-sm text-[#858a7d]">Queue empty.</p>
+    return (
+      <div className="mt-3 flex items-center gap-2 rounded-[18px] border border-dashed border-white/10 bg-[#101210] px-4 py-3">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07]">
+          <span className="text-xs font-bold text-[#858a7d]">0</span>
+        </div>
+        <p className="text-sm text-[#858a7d]">Queue empty</p>
+      </div>
+    )
   }
 
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
-      {processIds.map((processId) => (
-        <span
-          className="rounded-full border border-[#dfff5f]/35 bg-[#dfff5f]/12 px-3 py-2 text-sm font-semibold text-[#dfff5f]"
-          key={processId}
-        >
-          {processId}
-        </span>
+    <div className="mt-3 flex items-center gap-1 overflow-x-auto pb-1">
+      {processIds.map((processId, index) => (
+        <div key={processId} className="flex items-center gap-1">
+          {index > 0 ? (
+            <svg className="h-4 w-4 shrink-0 text-[#858a7d]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+          ) : null}
+          <div className="flex items-center gap-2 rounded-full border border-[#dfff5f]/35 bg-[#dfff5f]/12 px-3 py-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#dfff5f]/20 text-xs font-bold text-[#dfff5f]">
+              {index + 1}
+            </span>
+            <span className="text-sm font-semibold text-[#dfff5f]">{processId}</span>
+          </div>
+        </div>
       ))}
     </div>
   )
@@ -950,30 +1021,23 @@ function getProcessMetricRows(
   )
 }
 
-function getRunningProcessLabel(processId: string | null | undefined): string {
-  if (processId === undefined) {
-    return 'Not started'
-  }
-
-  return processId ?? 'Idle'
-}
-
 function getProcessBlockClass(processId: string): string {
-  const fallbackClass = 'bg-[#dfff5f] text-[#050605]'
   const palette = [
-    fallbackClass,
+    'bg-[#dfff5f] text-[#050605]',
     'bg-[#ff9d22] text-[#050605]',
     'bg-[#a66cff] text-[#f6f7ee]',
     'bg-[#f6f7ee] text-[#050605]',
     'bg-[#79ffbe] text-[#050605]',
     'bg-[#caa3ff] text-[#050605]',
+    'bg-[#ff6b5f] text-[#f6f7ee]',
+    'bg-[#60d0ff] text-[#050605]',
   ]
   const hash = Array.from(processId).reduce(
     (total, character) => total + character.charCodeAt(0),
     0,
   )
 
-  return palette[hash % palette.length] ?? fallbackClass
+  return palette[hash % palette.length]!
 }
 
 function formatNumber(value: number): string {

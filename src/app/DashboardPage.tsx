@@ -1,18 +1,39 @@
+import { useEffect, useState } from 'react'
 import { dashboardCards } from './modules'
 import type { ModuleId } from '../core/types/modules'
-import { Badge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
 import { Card } from '../components/common/Card'
 import { SectionHeader } from '../components/common/SectionHeader'
-import { classNames } from '../core/utils/classNames'
-import { DemoSimulationPanel } from './DemoSimulationPanel'
-import { SimulatorHealthPanel } from './SimulatorHealthPanel'
 
 interface DashboardPageProps {
   onOpenModule: (moduleId: ModuleId) => void
 }
 
+const WELCOME_STORAGE_KEY = 'oslabx.dashboardWelcome.v1'
+
+const moduleIcons: Record<string, string> = {
+  'cpu-scheduling': '⚡',
+  'bankers-algorithm': '🔒',
+  'page-replacement': '📄',
+  'disk-scheduling': '💽',
+  'memory-allocation': '🧠',
+}
+
 export function DashboardPage({ onOpenModule }: DashboardPageProps) {
+  const [showWelcome, setShowWelcome] = useState(false)
+
+  useEffect(() => {
+    const dismissed = window.localStorage.getItem(WELCOME_STORAGE_KEY)
+    if (!dismissed) {
+      setShowWelcome(true)
+    }
+  }, [])
+
+  const dismissWelcome = () => {
+    window.localStorage.setItem(WELCOME_STORAGE_KEY, 'true')
+    setShowWelcome(false)
+  }
+
   return (
     <div className="space-y-8">
       <SectionHeader
@@ -21,89 +42,73 @@ export function DashboardPage({ onOpenModule }: DashboardPageProps) {
         description="Build and inspect deterministic, step-by-step OS algorithm traces across CPU scheduling, deadlock avoidance, paging, disk scheduling, and memory allocation."
       />
 
+      {showWelcome ? (
+        <Card className="bg-[#dfff5f] text-[#050605] overflow-hidden relative">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex-1">
+              <h2 className="text-xl font-semibold">Welcome to OSLabX</h2>
+              <p className="mt-2 text-sm leading-6 text-[#20231f] max-w-2xl">
+                This interactive simulator lets you step through classic OS algorithms one decision at a time.
+                Pick a module below, configure your input, and run the simulation to see a detailed trace
+                with explanations at every step. All data stays in your browser.
+              </p>
+              <div className="mt-4 flex gap-3">
+                <Button
+                  className="border-[#050605] bg-[#050605] text-[#f6f7ee] hover:bg-[#1a1c19]"
+                  onClick={() => {
+                    dismissWelcome()
+                    onOpenModule('cpu-scheduling')
+                  }}
+                >
+                  Start with CPU Scheduling
+                </Button>
+                <Button
+                  className="border-[#050605] text-[#050605] hover:bg-[#050605]/10"
+                  variant="secondary"
+                  onClick={dismissWelcome}
+                >
+                  Browse modules
+                </Button>
+              </div>
+            </div>
+            <div className="hidden sm:block text-6xl opacity-50 select-none shrink-0">
+              {'{ }'}
+            </div>
+          </div>
+        </Card>
+      ) : null}
+
       <section
         aria-label="Simulator modules"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
       >
-        {dashboardCards.map((module, index) => (
+        {dashboardCards.map((module) => (
           <Card
-            className={classNames(
-              'relative flex min-h-56 flex-col overflow-hidden',
-              index % 5 === 0 && 'bg-[#dfff5f] text-[#050605]',
-              index % 5 === 2 && 'bg-[#24172d]',
-            )}
+            className="group relative flex min-h-44 flex-col overflow-hidden transition-all duration-200 hover:border-[#dfff5f]/30 hover:shadow-[0_0_24px_rgba(223,255,95,0.06)] cursor-pointer"
             key={module.id}
+            onClick={() => onOpenModule(module.id)}
           >
-            <div className="absolute right-5 top-5 flex gap-1.5">
-              {Array.from({ length: 3 }, (_, dotIndex) => (
-                <span
-                  className={classNames(
-                    'h-2 w-2 rounded-full',
-                    index % 5 === 0
-                      ? 'bg-[#050605]/45'
-                      : dotIndex === 1
-                        ? 'bg-[#dfff5f]'
-                        : 'bg-white/20',
-                  )}
-                  key={dotIndex}
-                />
-              ))}
-            </div>
-            <div className="flex items-start justify-between gap-4">
-              <h2
-                className={classNames(
-                  'max-w-[13rem] text-2xl font-semibold leading-tight tracking-normal',
-                  index % 5 === 0 ? 'text-[#050605]' : 'text-[#f6f7ee]',
-                )}
-              >
-                {module.name}
-              </h2>
-              <Badge
-                className={index % 5 === 0 ? 'border-black/10 bg-black/10 text-[#050605]' : ''}
-                variant="available"
-              >
-                Ready
-              </Badge>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">{moduleIcons[module.id] ?? '📦'}</span>
+                <h2 className="text-xl font-semibold text-[#f6f7ee] group-hover:text-[#dfff5f] transition-colors">
+                  {module.name}
+                </h2>
+              </div>
             </div>
 
-            <p
-              className={classNames(
-                'mt-4 flex-1 text-sm leading-6',
-                index % 5 === 0 ? 'text-[#20231f]' : 'text-[#aeb4a8]',
-              )}
-            >
+            <p className="mt-3 flex-1 text-sm leading-6 text-[#aeb4a8]">
               {module.description}
             </p>
 
-            <div className="mt-5 flex h-14 items-end gap-2">
-              {Array.from({ length: 7 }, (_, barIndex) => (
-                <span
-                  className={classNames(
-                    'w-5 rounded-full',
-                    index % 5 === 0 ? 'bg-[#050605]' : 'bg-[#dfff5f]',
-                    barIndex > 3 && 'opacity-30',
-                  )}
-                  key={barIndex}
-                  style={{ height: `${24 + ((barIndex + index) % 4) * 7}px` }}
-                />
-              ))}
+            <div className="mt-6">
+              <span className="text-sm font-medium text-[#858a7d] group-hover:text-[#dfff5f] transition-colors">
+                Open module &rarr;
+              </span>
             </div>
-
-            <Button
-              className={classNames(
-                'mt-6',
-                index % 5 === 0 && 'border-[#050605] bg-[#050605] text-[#f6f7ee] hover:bg-[#1a1c19]',
-              )}
-              onClick={() => onOpenModule(module.id)}
-            >
-              Open module
-            </Button>
           </Card>
         ))}
       </section>
-
-      <SimulatorHealthPanel />
-      <DemoSimulationPanel />
     </div>
   )
 }

@@ -1,7 +1,6 @@
 import { modules } from '../../app/modules'
 import type { ModuleId } from '../../core/types/modules'
 import { classNames } from '../../core/utils/classNames'
-import { Badge } from '../common/Badge'
 
 interface SidebarProps {
   activeModuleId: ModuleId
@@ -47,15 +46,6 @@ export function Sidebar({ activeModuleId, onNavigate }: SidebarProps) {
                 type="button"
               >
                 <span>{module.navLabel}</span>
-                <Badge
-                  className={classNames(
-                    'hidden lg:inline-flex',
-                    isActive && 'border-black/10 bg-black/10 text-[#050605]',
-                  )}
-                  variant="available"
-                >
-                  Ready
-                </Badge>
               </button>
             )
           })}

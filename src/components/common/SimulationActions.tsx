@@ -71,6 +71,7 @@ export function SimulationActions<Input, Result, CsvRow>({
             setSavedMessage(`Saved "${savedScenario.title}".`)
           }}
           variant="secondary"
+          data-tutorial="save-scenario"
         >
           Save scenario
         </Button>

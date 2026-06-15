@@ -12,9 +12,12 @@ import type { TableColumn } from '../../components/common/Table'
 import { StepControls } from '../../components/visualizers/StepControls'
 import { StepExplanationPanel } from '../../components/visualizers/StepExplanationPanel'
 import { useStepSimulation } from '../../core/hooks/useStepSimulation'
+import { useTutorial } from '../../core/hooks/useTutorial'
+import { TutorialOverlay } from '../../components/common/TutorialOverlay'
 import type { SavedScenario } from '../../core/storage/scenarioStorage'
 import { classNames } from '../../core/utils/classNames'
 import { schedulingSampleScenarios } from '../../data/examples/schedulingExamples'
+import { schedulingTutorial } from '../../data/tutorials/schedulingTutorial'
 import {
   IDLE_PROCESS_ID,
   runFcfsScheduling,
@@ -115,6 +118,8 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
     SchedulingStepMetadata,
     SchedulingResult
   >(null)
+
+  const tutorial = useTutorial(schedulingTutorial)
 
   const selectedAlgorithm = getAlgorithmOption(selectedAlgorithmId)
   const isRoundRobin = selectedAlgorithmId === 'round-robin'
@@ -271,6 +276,7 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
               value: option.id,
             }))}
             value={selectedAlgorithmId}
+            data-tutorial="algorithm-select"
           />
 
           {isRoundRobin ? (
@@ -286,7 +292,7 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
             />
           ) : null}
 
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1">
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] xl:grid-cols-1" data-tutorial="sample-scenarios">
             <Select
               label="Sample scenario"
               onChange={(event) => setSelectedSampleId(event.target.value)}
@@ -310,13 +316,14 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
             onRemoveProcess={removeProcess}
             onUpdateProcess={updateProcess}
             processes={processes}
+            data-tutorial="process-input"
           />
 
           <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-1">
             <Button onClick={addProcess} variant="secondary">
               Add process
             </Button>
-            <Button disabled={!validation.valid} onClick={runSimulation}>
+            <Button disabled={!validation.valid} onClick={runSimulation} data-tutorial="run-simulation">
               Run simulation
             </Button>
             <Button onClick={resetResult} variant="ghost">
@@ -328,6 +335,7 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
             fullWidth
             onClick={runComparison}
             variant="secondary"
+            data-tutorial="metrics-comparison"
           >
             Run comparison
           </Button>
@@ -354,7 +362,7 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
               </Badge>
             </div>
 
-            <GanttChart blocks={visibleGanttChart} />
+            <GanttChart blocks={visibleGanttChart} data-tutorial="gantt-chart" />
           </Card>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -377,8 +385,8 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
           </div>
 
           <Card>
-            <h2 className="text-lg font-semibold text-zinc-50">Ready queue</h2>
-            <ReadyQueue processIds={currentStep?.readyQueue ?? []} />
+            <h2 className="text-lg font-semibold text-zinc-50">Queue</h2>
+            <Queue processIds={currentStep?.readyQueue ?? []} />
           </Card>
         </div>
 
@@ -393,6 +401,7 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
             onReset={simulation.reset}
             status={simulation.status}
             totalSteps={simulation.totalSteps}
+            data-tutorial="step-controls"
           />
         </div>
       </div>
@@ -460,6 +469,16 @@ export function SchedulingPage({ loadedScenario }: SchedulingPageProps) {
           title="CPU scheduling scenario"
         />
       </section>
+      <TutorialOverlay
+        step={tutorial.currentStep}
+        currentStepIndex={tutorial.currentStepIndex}
+        totalSteps={tutorial.totalSteps}
+        onNext={tutorial.nextStep}
+        onPrevious={tutorial.previousStep}
+        onSkip={tutorial.skipTutorial}
+        onClose={tutorial.skipTutorial}
+        canGoPrevious={tutorial.currentStepIndex > 0}
+      />
     </div>
   )
 }
@@ -626,9 +645,9 @@ function GanttChart({ blocks }: { blocks: readonly ScheduleBlock[] }) {
   )
 }
 
-function ReadyQueue({ processIds }: { processIds: readonly string[] }) {
+function Queue({ processIds }: { processIds: readonly string[] }) {
   if (processIds.length === 0) {
-    return <p className="mt-3 text-sm text-[#858a7d]">Ready queue empty.</p>
+    return <p className="mt-3 text-sm text-[#858a7d]">Queue empty.</p>
   }
 
   return (

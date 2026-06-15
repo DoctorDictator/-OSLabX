@@ -1,6 +1,6 @@
 export type SimulationStatus =
   | 'idle'
-  | 'ready'
+  | 'prepared'
   | 'running'
   | 'paused'
   | 'completed'

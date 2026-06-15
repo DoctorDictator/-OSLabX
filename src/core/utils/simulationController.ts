@@ -119,7 +119,7 @@ function getInitialStatus(
   }
 
   if (totalSteps > 0) {
-    return 'ready'
+    return 'prepared'
   }
 
   return 'idle'

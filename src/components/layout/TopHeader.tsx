@@ -1,6 +1,4 @@
 import type { ModuleInfo } from '../../core/types/modules'
-import { Badge } from '../common/Badge'
-
 interface TopHeaderProps {
   activeModule: ModuleInfo
 }
@@ -17,7 +15,6 @@ export function TopHeader({ activeModule }: TopHeaderProps) {
             {activeModule.name}
           </h2>
         </div>
-        <Badge variant="available">Ready</Badge>
       </div>
     </header>
   )
